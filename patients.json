@@ -1,0 +1,94 @@
+[
+    {
+        "first_name": "Sara",
+        "surname": "Smith",
+        "age": 20,
+        "mobile": "07012345678",
+        "postcode": "B1 234",
+        "family_name": "Smith",
+        "symptoms": [
+            "Fever"
+        ]
+    },
+    {
+        "first_name": "Mike",
+        "surname": "Jones",
+        "age": 37,
+        "mobile": "07555551234",
+        "postcode": "L2 2AB",
+        "family_name": "Jones",
+        "symptoms": [
+            "Headache",
+            "Fatigue"
+        ]
+    },
+    {
+        "first_name": "David",
+        "surname": "Smith",
+        "age": 15,
+        "mobile": "07123456789",
+        "postcode": "C1 ABC",
+        "family_name": "Smith",
+        "symptoms": [
+            "Sore throat",
+            "Fever"
+        ]
+    },
+    {
+        "first_name": "Emily",
+        "surname": "Taylor",
+        "age": 30,
+        "mobile": "07233445566",
+        "postcode": "T3 4YZ",
+        "family_name": "Taylor",
+        "symptoms": [
+            "Allergies"
+        ]
+    },
+    {
+        "first_name": "James",
+        "surname": "Brown",
+        "age": 45,
+        "mobile": "07665544333",
+        "postcode": "J6 7KL",
+        "family_name": "Brown",
+        "symptoms": [
+            "Asthma",
+            "Shortness of breath"
+        ]
+    },
+    {
+        "first_name": "Linda",
+        "surname": "Brown",
+        "age": 28,
+        "mobile": "07778889900",
+        "postcode": "B5 6GH",
+        "family_name": "Brown",
+        "symptoms": [
+            "Migraine"
+        ]
+    },
+    {
+        "first_name": "Robert",
+        "surname": "Wilson",
+        "age": 50,
+        "mobile": "07999887766",
+        "postcode": "W1 2QC",
+        "family_name": "Wilson",
+        "symptoms": [
+            "Diabetes"
+        ]
+    },
+    {
+        "first_name": "Jessica",
+        "surname": "Wilson",
+        "age": 22,
+        "mobile": "07123456789",
+        "postcode": "C5 ABC",
+        "family_name": "Wilson",
+        "symptoms": [
+            "Sore throat",
+            "Fever"
+        ]
+    }
+]
