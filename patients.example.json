@@ -1,0 +1,20 @@
+[
+  {
+    "first_name": "Example",
+    "surname": "PatientOne",
+    "age": 28,
+    "mobile": "07700900001",
+    "postcode": "DEMO",
+    "family_name": "Sample",
+    "symptoms": ["Example symptom"]
+  },
+  {
+    "first_name": "Example",
+    "surname": "PatientTwo",
+    "age": 42,
+    "mobile": "07700900002",
+    "postcode": "DEMO",
+    "family_name": "Sample",
+    "symptoms": []
+  }
+]

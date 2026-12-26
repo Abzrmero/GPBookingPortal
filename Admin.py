@@ -1,4 +1,7 @@
 import json
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from Doctor import Doctor
 from Patient import Patient
 from datetime import datetime
@@ -26,17 +29,8 @@ class Admin:
             print(" 6 - Return to Main Menu")
             choice = input("Select an option: ")
             if choice == '1':
-                    self.view_patient(patients)
-                    patient_id = int(input('Enter the ID of the patient to discharge: ')) - 1
-                    if self.find_doctor_index(patient_id, patients):
-                        confirmation = input('Are you sure you want to discharge this patient? (Y/N): ')
-                        if confirmation.upper() == 'Y':
-                            discharged_patients.append(patients.pop(patient_id))
-                            print('Patient discharged.')
-                        else:
-                            print('Discharge canceled.')
-                    else:
-                        print('Invalid ID.')
+                self.view_patient(patients)
+                self.discharge(patients, discharged_patients)
             elif choice == '2': 
                 self.view_discharged_patients(discharged_patients)
             elif choice == '3':
@@ -107,6 +101,9 @@ class Admin:
                         elif field_op == '3':
                             new_speciality = self.validate_string_input('Speciality: ')
                             doctor.set_speciality(new_speciality)
+                        else:
+                            print("Invalid field.")
+                            return
                         print("Data Updated")
                         return  
                     else:
@@ -124,6 +121,10 @@ class Admin:
                     if self.find_doctor_index(doctor_index, doctors):
                         confirmation = input('Are you sure you want to delete this doctor? (Y/N): ')
                         if confirmation.upper() == 'Y':
+                            doctor = doctors[doctor_index]
+                            if doctor.get_patients() or doctor.get_appointments():
+                                print('Reassign patients and cancel appointments before deleting this doctor.')
+                                return
                             deleted_doctor = doctors.pop(doctor_index)
                             print(f'Doctor {deleted_doctor.full_name()} deleted.')
                             break
@@ -151,11 +152,11 @@ class Admin:
         if op == '1':
             first_name = self.validate_string_input("First name: ")
             surname = self.validate_string_input("Surname: ")
-            age = self.validate_numeric_input("Age: ")
-            mobile = self.validate_numeric_input("Mobile: ")
+            age = self.validate_numeric_input("Age: ", 0, 120)
+            mobile = self.validate_mobile("Mobile: ")
             postcode = input("Postcode: ")
             family_name = self.validate_string_input("Family name: ")
-            symptoms = input("Symptoms (comma-separated): ").split(',')
+            symptoms = self.read_symptoms("Symptoms (comma-separated): ")
             patients.append(Patient(first_name, surname, age, mobile, postcode, family_name, symptoms))
             print('Patient registered.')
         elif op == '2':
@@ -166,7 +167,9 @@ class Admin:
                     print(f" - {patient.full_name()} | Age: {patient.get_age()} | Mobile: {patient.get_mobile()} | Postcode: {patient.get_postcode()}")
         elif op == '3':
             self.view_patient_symptoms(patients)
-            patient_id = int(input('Patient ID to update: ')) - 1
+            patient_id = self.read_id('Patient ID to update: ', patients)
+            if patient_id is None:
+                return
             if 0 <= patient_id < len(patients):
                 patient = patients[patient_id]
                 print('Field to update:')
@@ -179,23 +182,28 @@ class Admin:
                 if field_op == '1':
                     patient.update_name(self.validate_string_input('New first name: '), self.validate_string_input('New surname: '))
                 elif field_op == '2':
-                    patient.update_symptoms(input('New symptoms (comma-separated): ').split(','))
+                    patient.update_symptoms(self.read_symptoms('New symptoms (comma-separated): '))
                 elif field_op == '3':
-                    patient.update_age(self.validate_numeric_input('New age: '))
+                    patient.update_age(self.validate_numeric_input('New age: ', 0, 120))
                 elif field_op == '4':
-                    patient.update_mobile(self.validate_numeric_input('New mobile: '))
+                    patient.update_mobile(self.validate_mobile('New mobile: '))
                 elif field_op == '5':
                     patient.update_postcode(input('New postcode: '))
+                else:
+                    print('Invalid field.')
+                    return
                 print("Updated")
             else:
                 print('Invalid ID.')
         elif op == '4':
             self.view_patient(patients)
-            patient_id = int(input('Patient ID to delete: ')) - 1
-            if input('Confirm deletion (Y/N): ').upper() == 'Y':
-                if 0 <= patient_id < len(patients):
-                    patients.pop(patient_id)
-                    print('Patient deleted.')
+            patient_id = self.read_id('Patient ID to delete: ', patients)
+            if patient_id is not None and input('Confirm deletion (Y/N): ').upper() == 'Y':
+                patients[patient_id].link(None)
+                patients.pop(patient_id)
+                print('Patient deleted.')
+        else:
+            print('Invalid option.')
 
     def manage_appointments(self, doctors):
         print("\n--- Appointment Management ---")
@@ -203,6 +211,9 @@ class Admin:
         print(' 2 - Add Doctor Appointment')
         print(' 3 - Cancel Doctor Appointment')
         choice = input('Option: ')
+        if choice not in ('1', '2', '3'):
+            print('Invalid option.')
+            return
         self.view(doctors)
         try:
             doctor_index = int(input("Doctor ID: ")) - 1
@@ -296,15 +307,6 @@ class Admin:
                 illness_count[illness] = illness_count.get(illness, 0) + 1
         return illness_count
 
-    def get_appointments(self):
-        return self.__appointments
-
-    def cancel_appointment(self, index):
-        if index in range(len(self.__appointments)):
-            del self.__appointments[index]
-        else:
-            print("Invalid appointment ID.")
-
     def group_patients_by_family(self, patients):
         families = {}
         for patient in patients:
@@ -315,13 +317,30 @@ class Admin:
         return families
 
     def save_patient_data(self, patients, file_name='patients.json'):
-        with open(file_name, 'w') as file:
-            json.dump([patient.to_dict() for patient in patients], file, indent=4)
+        path = Path(file_name)
+        temp_path = None
+        try:
+            # Write the complete file first so a failed save leaves the old file intact.
+            with NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent,
+                                    delete=False) as file:
+                temp_path = Path(file.name)
+                json.dump([patient.to_dict() for patient in patients], file, indent=4)
+                file.write('\n')
+            os.replace(temp_path, path)
+        finally:
+            if temp_path is not None and temp_path.exists():
+                temp_path.unlink()
 
     def load_patient_data(self, file_name='patients.json'):
-        with open(file_name, 'r') as file:
+        with open(file_name, encoding='utf-8') as file:
             patient_data = json.load(file)
-        patients = [Patient(**data) for data in patient_data]
+        if not isinstance(patient_data, list):
+            raise ValueError('Expected a list of patient records.')
+        patients = []
+        for data in patient_data:
+            if not isinstance(data, dict):
+                raise ValueError('Invalid patient record.')
+            patients.append(Patient(**data))
         return patients
 
     def view_patient(self, patients):
@@ -356,6 +375,7 @@ class Admin:
             if self.find_doctor_index(patient_index, patients):
                 confirmation = input('Are you sure you want to discharge this patient? (Y/N): ')
                 if confirmation.upper() == 'Y':
+                    patients[patient_index].link(None)
                     discharged_patients.append(patients.pop(patient_index))
                     print('Patient discharged.')
                 else:
@@ -380,6 +400,29 @@ class Admin:
         for index, patient in enumerate(patients, start=1):
             symptoms = ', '.join(patient.get_symptoms())
             print(f'{index:<3} | {patient.full_name():<18} | {symptoms:<30} | {patient.get_age():<4} | {patient.get_mobile():<12} | {patient.get_postcode():<7}')
+    @staticmethod
+    def read_id(prompt, items):
+        try:
+            index = int(input(prompt)) - 1
+            if 0 <= index < len(items):
+                return index
+            print('Invalid ID.')
+        except ValueError:
+            print('Invalid input. Please enter a numeric ID.')
+        return None
+
+    @staticmethod
+    def validate_mobile(prompt):
+        while True:
+            value = input(prompt).strip()
+            if value.isascii() and value.isdecimal() and 7 <= len(value) <= 15:
+                return value
+            print('Please enter 7 to 15 digits, including any leading zero.')
+
+    @staticmethod
+    def read_symptoms(prompt):
+        return [symptom.strip() for symptom in input(prompt).split(',') if symptom.strip()]
+
     @staticmethod
     def validate_numeric_input(prompt, min_value=None, max_value=None):
         while True:
@@ -409,10 +452,12 @@ class Admin:
 
     def appointment_statistics(self, doctors):
         print("\nAppointment Statistics:")
-        year, month = 2024, 1
+        today = datetime.now()
+        year, month = today.year, today.month
+        month_label = today.strftime('%B %Y')
         for doctor in doctors:
             appointments_this_month = doctor.get_appointments_monthly(year, month)
-            print(f"Doctor {doctor.full_name()} has {appointments_this_month} appointments in January {year}.")
+            print(f"Doctor {doctor.full_name()} has {appointments_this_month} appointments in {month_label}.")
 
     def illness_statistics(self, patients):
         print("\nIllness Statistics:")

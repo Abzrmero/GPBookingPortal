@@ -9,9 +9,14 @@ class Doctor:
     def add_patient(self, patient):
         from Patient import Patient
         if isinstance(patient, Patient):
-            self.__patients.append(patient)
+            if patient not in self.__patients:
+                self.__patients.append(patient)
         else:
             print("Invalid patient provided.")
+
+    def remove_patient(self, patient):
+        if patient in self.__patients:
+            self.__patients.remove(patient)
 
     def get_patients(self):
         return self.__patients
