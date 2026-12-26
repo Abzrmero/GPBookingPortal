@@ -32,4 +32,4 @@ This project is not designed for clinical use or for storing health data.
 python3 -m unittest discover -s tests -v
 ```
 
-The tests use fictional data and temporary files. The original project has been retained; recent fixes, test coverage and documentation were completed with AI assistance for the maintainer to review.
+The tests use fictional data and temporary files. The original project has been retained, with fixes, test coverage and documentation.
