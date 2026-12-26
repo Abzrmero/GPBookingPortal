@@ -1,67 +1,62 @@
+from pathlib import Path
+
 from Admin import Admin
 from Doctor import Doctor
-from Patient import Patient
-import os
+
 
 def main():
-    admin = Admin('admin', '123', 'B1 1AB')
+    admin = Admin('admin', '123', '')
     doctors = [
-    Doctor('John', 'Smith', 'Internal Med.'),
-    Doctor('Jone', 'Smith', 'Paediatrics'),
-    Doctor('Jone', 'Smith', 'Paediatrics'),
-    Doctor('Jone', 'Carlos', 'Cardiology'),
-    Doctor('Sarah', 'Johnson', 'Dermatology'),
-    Doctor('Michael', 'Williams', 'Orthopedics'),
-    Doctor('Emily', 'Brown', 'Neurology')
-]
+        Doctor('Demo', 'One', 'Internal Medicine'),
+        Doctor('Demo', 'Two', 'Paediatrics'),
+        Doctor('Demo', 'Three', 'Cardiology'),
+    ]
     discharged_patients = []
+    data_file = Path('patients.json')
+    sample_file = Path(__file__).resolve().parent / 'patients.example.json'
+    try:
+        patients = admin.load_patient_data(data_file if data_file.exists() else sample_file)
+    except (OSError, ValueError, TypeError) as error:
+        print(f'Could not load patient records: {error}')
+        print('Existing data was not changed.')
+        return
 
+    while not admin.login():
+        print('Incorrect username or password.')
 
-    if os.path.exists('patients.json') and os.path.getsize('patients.json') > 0:
-        patients = admin.load_patient_data('patients.json')
-    else:
-        patients = [Patient('Sara', 'Smith', 20, '07012345678', 'B1 234', 'Smith', ['Fever', 'Cough']),
-                    Patient('Mike', 'Jones', 37, '07555551234', 'L2 2AB', 'Jones', ['Headache', 'Fatigue']),
-                    Patient('David', 'Smith', 15, '07123456789', 'C1 ABC', 'Smith', ['Sore throat', 'Fever'])]
+    while True:
+        print('\n--- Main Menu ---')
+        print(' 1 - Manage Doctors Records')
+        print(' 2 - Manage Patients Records')
+        print(' 3 - Healthcare System Operations')
+        print(' 4 - Generate Management Reports')
+        print(' 5 - Modify Administrator Profile')
+        print(' 6 - Exit System')
 
-
-    while True:   
-        if admin.login():
-            running = True
+        op = input('Select an option: ')
+        if op == '1':
+            admin.doctor_management(doctors)
+        elif op == '2':
+            admin.patient_management(patients, discharged_patients)
+        elif op == '3':
+            admin.system_management(doctors, patients, discharged_patients)
+        elif op == '4':
+            admin.statistics_menu(doctors, patients)
+        elif op == '5':
+            admin.update_details()
+        elif op == '6':
+            if input("Save the patients' data before exiting? (Y/N): ").strip().lower() == 'y':
+                try:
+                    admin.save_patient_data(patients, data_file)
+                    print("Patients' data saved.")
+                except OSError as error:
+                    print(f'Could not save patient data: {error}')
+                    continue
+            print('Exiting the system.')
             break
         else:
-            print('Incorrect username or password.')
+            print('Invalid option. Please try again.')
 
-    while running:
-            print('\n--- Main Menu ---')
-            print(' 1 - Manage Doctors Records')
-            print(' 2 - Manage Patients Records')
-            print(' 3 - Healthcare System Operations')
-            print(' 4 - Generate Management Reports')
-            print(' 5 - Modify Administrator Profile')
-            print(' 6 - Exit System')
-
-            op = input('Select an option: ')
-    
-            if op == '1':
-                admin.doctor_management(doctors)
-            elif op == '2':
-                admin.patient_management(patients, discharged_patients)
-            elif op == '3':
-                admin.system_management(doctors, patients, discharged_patients)
-            elif op == '4':
-                admin.statistics_menu(doctors, patients)
-            elif op == '5':
-                admin.update_details()
-            elif op == '6':
-                save_choice = input("Do you want to save the patients' data before exiting? (Y/N): ").lower()
-                if save_choice == 'y':
-                    admin.save_patient_data(patients)
-                    print("Patients' data saved.")
-                print("Exiting the system.")
-                running = False
-            else:
-                print('Invalid option. Please try again.')
 
 if __name__ == '__main__':
-        main()
+    main()

@@ -4,10 +4,10 @@ class Patient:
         self.__first_name = first_name
         self.__surname = surname
         self.__age = age
-        self.__mobile = mobile
+        self.__mobile = str(mobile)
         self.__postcode = postcode
         self.__doctor = None
-        self.__symptoms = symptoms if symptoms else []
+        self.__symptoms = list(symptoms) if symptoms else []
 
     def full_name(self):
         return f'{self.__first_name} {self.__surname}'
@@ -28,10 +28,15 @@ class Patient:
 
     def link(self, doctor):
         from Doctor import Doctor
-        if isinstance(doctor, Doctor):
-            self.__doctor = doctor
-        else:
+        if doctor is not None and not isinstance(doctor, Doctor):
             print("Invalid doctor.")
+            return
+        # Keep both sides of the assignment in sync, including reassignment.
+        if self.__doctor is not None:
+            self.__doctor.remove_patient(self)
+        self.__doctor = doctor
+        if doctor is not None:
+            doctor.add_patient(self)
 
     def get_doctor(self):
         return self.__doctor
@@ -47,7 +52,7 @@ class Patient:
         self.__age = new_age
 
     def update_mobile(self, new_mobile):
-        self.__mobile = new_mobile
+        self.__mobile = str(new_mobile)
 
     def update_postcode(self, new_postcode):
         self.__postcode = new_postcode
