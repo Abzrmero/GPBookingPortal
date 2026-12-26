@@ -45,7 +45,11 @@ def main():
         elif op == '5':
             admin.update_details()
         elif op == '6':
-            if input("Save the patients' data before exiting? (Y/N): ").strip().lower() == 'y':
+            answer = input("Save the patients' data before exiting? (Y/N): ").strip().lower()
+            if answer not in ('y', 'yes', 'n', 'no'):
+                print('Please enter Y or N.')
+                continue
+            if answer in ('y', 'yes'):
                 try:
                     admin.save_patient_data(patients, data_file)
                     print("Patients' data saved.")
@@ -59,4 +63,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (EOFError, KeyboardInterrupt):
+        print('\nInput ended. Unsaved changes were not saved.')

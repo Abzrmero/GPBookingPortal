@@ -55,6 +55,7 @@ class Admin:
         print(' 2 - View')
         print(' 3 - Update')
         print(' 4 - Delete')
+        print(' 5 - Return to Main Menu')
         while True:
             op = input('Input: ')
     
@@ -63,9 +64,7 @@ class Admin:
                 print('Enter the doctor\'s details:')
                 first_name, surname, speciality = self.get_doctor_details()
 
-                name_exists = any(
-                    doctor.get_first_name() == first_name and doctor.get_surname() == surname for doctor in doctors
-                )
+                name_exists = self.doctor_name_exists(doctors, first_name, surname)
 
                 if name_exists:
                     print('Name already exists.')
@@ -94,9 +93,15 @@ class Admin:
                         field_op = input('Input: ')
                         if field_op == '1':
                             new_first_name = self.validate_string_input('First name: ')
+                            if self.doctor_name_exists(doctors, new_first_name, doctor.get_surname(), doctor):
+                                print('Name already exists.')
+                                return
                             doctor.set_first_name(new_first_name)
                         elif field_op == '2':
                             new_surname = self.validate_string_input('Surname: ')
+                            if self.doctor_name_exists(doctors, doctor.get_first_name(), new_surname, doctor):
+                                print('Name already exists.')
+                                return
                             doctor.set_surname(new_surname)
                         elif field_op == '3':
                             new_speciality = self.validate_string_input('Speciality: ')
@@ -137,8 +142,10 @@ class Admin:
                     print('Invalid input. Please enter a numeric ID.')
                     
     
+            elif op == '5':
+                return
             else:
-                print('Invalid operation chosen. Check your spelling!')
+                print('Invalid operation chosen.')
                 break
 
     def patient_management(self, patients, discharged_patients):
@@ -274,18 +281,30 @@ class Admin:
         print(' 2 - Password')
         print(' 3 - Address')
         op = input('Option: ')
+        fields = {'1': 'username', '2': 'password', '3': 'address'}
+        if op not in fields:
+            print('Invalid option.')
+            return
+        field = fields[op]
+        value = input(f'New {field}: ')
+        confirmation = input(f'Confirm {field}: ')
+        if not value.strip() or value != confirmation:
+            print('Details unchanged. Entries must match and cannot be blank.')
+            return
         if op == '1':
-            new_username = input('New username: ')
-            if new_username == input('Confirm username: '):
-                self.__username = new_username
+            self.__username = value
         elif op == '2':
-            new_password = input('New password: ')
-            if new_password == input('Confirm password: '):
-                self.__password = new_password
-        elif op == '3':
-            new_address = input('New address: ')
-            if new_address == input('Confirm address: '):
-                self.__address = new_address
+            self.__password = value
+        else:
+            self.__address = value
+        print('Details updated for this session.')
+
+    @staticmethod
+    def doctor_name_exists(doctors, first_name, surname, current=None):
+        return any(doctor is not current
+                   and doctor.get_first_name().casefold() == first_name.casefold()
+                   and doctor.get_surname().casefold() == surname.casefold()
+                   for doctor in doctors)
 
     def view(self, a_list):
         for index, item in enumerate(a_list):
@@ -303,7 +322,9 @@ class Admin:
     def count_illnesses(self, patients):
         illness_count = {}
         for patient in patients:
-            for illness in patient.get_symptoms():
+            # Each patient contributes at most once per symptom, regardless of case.
+            symptoms = {symptom.strip().casefold() for symptom in patient.get_symptoms() if symptom.strip()}
+            for illness in sorted(symptoms):
                 illness_count[illness] = illness_count.get(illness, 0) + 1
         return illness_count
 
@@ -337,9 +358,22 @@ class Admin:
         if not isinstance(patient_data, list):
             raise ValueError('Expected a list of patient records.')
         patients = []
-        for data in patient_data:
+        for index, data in enumerate(patient_data, 1):
             if not isinstance(data, dict):
-                raise ValueError('Invalid patient record.')
+                raise ValueError(f'Invalid patient record {index}.')
+            # Validate before constructing objects so reports cannot fail on malformed saved data.
+            text_fields = ('first_name', 'surname', 'family_name', 'postcode')
+            if any(not isinstance(data.get(field), str) for field in text_fields):
+                raise ValueError(f'Invalid text field in patient record {index}.')
+            age = data.get('age')
+            if type(age) is not int or not 0 <= age <= 120:
+                raise ValueError(f'Invalid age in patient record {index}.')
+            mobile = data.get('mobile')
+            if not isinstance(mobile, str) or not mobile.isascii() or not mobile.isdecimal() or not 7 <= len(mobile) <= 15:
+                raise ValueError(f'Invalid mobile in patient record {index}.')
+            symptoms = data.get('symptoms', [])
+            if not isinstance(symptoms, list) or any(not isinstance(symptom, str) for symptom in symptoms):
+                raise ValueError(f'Invalid symptoms in patient record {index}.')
             patients.append(Patient(**data))
         return patients
 
